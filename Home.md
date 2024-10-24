@@ -7,3 +7,5 @@ The focus is on fun and playfulness. Event sourcing provides an
 making the process feel alive. `xs` encourages experimentation, allowing you to
 make messes and explore freely—then gives you the means to organize and make
 sense of it all.
+
+- [[Serving HTTP]]
