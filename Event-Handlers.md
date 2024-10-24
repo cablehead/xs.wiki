@@ -61,7 +61,7 @@ used to determine the immediate response to the event and also to modify the
 state that will be passed into subsequent events. This allows the handler to
 adapt its behavior over time by remembering the outcomes of previous events.
 
-### Replace a Handler
+## Replace a Handler
 
 Handlers in `xs` can be replaced by registering a new handler for the same
 topic. When a new handler is registered, the old handler is automatically
