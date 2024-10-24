@@ -1,5 +1,4 @@
-`xs serve` comes with an optional built-in HTTP server, allowing you to serve a
-local store and expose a HTTP interface on `localhost:5007`.
+`xs serve` comes with an optional built-in HTTP server.
 
 To get started, run the following command:
 
