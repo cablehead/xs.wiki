@@ -1,5 +1,3 @@
-# Event Handlers in `xs`
-
 Event handlers in `xs` have a chance to process all events that flow through the
 event stream.
 
