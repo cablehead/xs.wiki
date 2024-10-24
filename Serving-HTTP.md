@@ -46,12 +46,12 @@ You can then manually respond to this event by appending a response event:
   "status": 200,
   "headers": {
     "Content-Type": "text/html"
-  },
-  "more": false
+  }
 }' --topic http.response
 ```
 
-Once the response is appended, the HTTP server will process it and send the following response back to the client:
+Once the response is appended, the HTTP server will process it and send the
+following response back to the client:
 
 ```
 HTTP/1.1 200 OK
@@ -62,7 +62,10 @@ Content-Type: text/html
 
 This is the shape of the `http.response` topic meta data:
 
-- `request_id`: A unique identifier that corresponds to the incoming HTTP request (required).
-- `status`: The HTTP status code to return (optional, defaults to 200 if not provided).
+- `request_id`: A unique identifier that corresponds to the incoming HTTP
+  request (required).
+- `status`: The HTTP status code to return (optional, defaults to 200 if not
+  provided).
 - `headers`: A map of response headers (optional).
-- `more`: A flag indicating if more data will follow (optional, defaults to `false`).
+- `more`: A flag indicating if more data will follow (optional, defaults to
+  `false`).
