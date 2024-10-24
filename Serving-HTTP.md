@@ -129,12 +129,9 @@ data: {"message": "This is event 2"}
    append a response with `more: false`. This indicates that no further data
    will be sent and closes the connection.
 
-   ```bash
-   % echo '' | xs append ./store --meta '{
-     "request_id": "03cp38qrua78v15fkmiaq6baz",
-     "more": false
-   }' --topic http.response
-   ```
-
-No additional data is sent, but the client is informed that the stream is
-complete, resulting in a clean closure of the connection.
+```bash
+% xs append ./store --meta '{
+ "request_id": "03cp38qrua78v15fkmiaq6baz",
+ "more": false
+}' --topic http.response
+```
