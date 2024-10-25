@@ -25,7 +25,7 @@ typical approach is to check the event's topic or content and decide whether or
 not to process it. For example, in a Discord bot, the handler might look for
 specific message events and discard others, as shown in this example:
 
-```nu
+```nushell
 let frame = $in
 if $frame.topic != "discord.ws.recv" { return }
 let message = $frame | .cas $in.hash | from json
@@ -53,7 +53,7 @@ A stateful handler can maintain state that evolves as it processes frames. To
 create a stateful handler, you include an initial state in the metadata when
 registering the handler:
 
-```nushll
+```nushell
 % {|state| ... TBD}'| .append --topic counter.register --meta {
   stateful: true
   initial_state: { "counter": 0 }
