@@ -99,8 +99,8 @@ You'll want to use the `xs` Nushell module wrapper though:
 
 ```
 $ use xs.nu *
-# point to our remote store
 
+# point to our remote store
 $ $env.XSPWD = "https://xs:eichajauxeiGu3a@my-quick-xs-andy-beta.platform.beta.sidepro.app"
 
 $ "what will we stream, today?" | .append lets-go
