@@ -90,21 +90,20 @@ You now have your own temporary, personal event stream you can access from anywh
 
 Note again we use our randomly generated password:
 
-```bash
+```
 $ curl https://xs:eichajauxeiGu3a@my-quick-xs-andy-beta.platform.beta.sidepro.app
 {"topic":"xs.start","id":"03ctgep5ikz4jv1jkrziv8pno","hash":null,"meta":{"expose":"0.0.0.0:8080"},"ttl":null}
 ```
 
 You'll want to use the `xs` Nushell module wrapper though:
 
-```nushell
+```
 $ use xs.nu *
 # point to our remote store
+
 $ $env.XSPWD = "https://xs:eichajauxeiGu3a@my-quick-xs-andy-beta.platform.beta.sidepro.app"
 
 $ "what will we stream, today?" | .append lets-go
-
-~/s/03B..PLM/xs $ "what will we stream, today?" | .append lets-go
 ───────┬─────────────────────────────────────────────────────
  topic │ lets-go
  id    │ 03ctggxtybig2h89w79h44vd1
@@ -112,14 +111,16 @@ $ "what will we stream, today?" | .append lets-go
  meta  │
  ttl   │ forever
 ───────┴─────────────────────────────────────────────────────
-~/s/03B..PLM/xs $ .cat
+
+$ .cat
 ─#─┬──topic───┬────────────id─────────────┬────────────────────────hash─────────────────────────┬──────────meta───────────┬───ttl───
  0 │ xs.start │ 03ctgep5ikz4jv1jkrziv8pno │                                                     │ ────────┬────────────── │
    │          │                           │                                                     │  expose │ 0.0.0.0:8080  │
    │          │                           │                                                     │ ────────┴────────────── │
  1 │ lets-go  │ 03ctggxtybig2h89w79h44vd1 │ sha256-GBKOv7PSvq2ushqMV5bud/3Z41CmE6aEliWuBpfEgB0= │                         │ forever
 ───┴──────────┴───────────────────────────┴─────────────────────────────────────────────────────┴─────────────────────────┴─────────
-~/s/03B..PLM/xs $ .cat | last
+
+$ .cat | last
 ───────┬─────────────────────────────────────────────────────
  topic │ lets-go
  id    │ 03ctggxtybig2h89w79h44vd1
@@ -127,6 +128,7 @@ $ "what will we stream, today?" | .append lets-go
  meta  │
  ttl   │ forever
 ───────┴─────────────────────────────────────────────────────
-~/s/03B..PLM/xs $ .cat | last | .cas
+
+$ .cat | last | .cas
 what will we stream, today?
 ```
