@@ -18,7 +18,7 @@ echo "foo" | xs append :8080 a-topic  # or echo "foo" | curl -d @- localhost:808
 
 ## deploying on [SidePro](https://sidepro.cloud)
 
-You can deploy `xs` as an app on SidePro. Note SidePro apps are ephemeral, so this is only suitable for adhoc streams want to make available on a public PoP temporarily.
+You can deploy `xs` as an app on SidePro. Note SidePro apps are ephemeral, so this is only suitable for adhoc streams you want to make available on a public PoP temporarily.
 
 Since this will be publicly accessible, we'll protect access to the PoP with SidePro's convenient basicAuth.
 
