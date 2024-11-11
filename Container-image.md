@@ -1,4 +1,4 @@
-You can use docker to server an instance of `xs` like this:
+You can use docker to serve an instance of `xs` like this:
 
 ```bash
 docker run -e XS_START="xs serve ./store --expose 0.0.0.0:8080" -p 8080:8080 ghcr.io/cablehead/xs:latest
