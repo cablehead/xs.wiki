@@ -36,7 +36,7 @@ Example registration:
 } | .append --topic echo.register --meta {
     start: "root",  # Process all frames from beginning
     return_options: {
-        postfix: ".response",  # Append responses to echo.response instead of echo.out
+        suffix: ".response",  # Append responses to echo.response instead of echo.out
         ttl: "head:1"  # Only keep most recent response
     }
 }
@@ -65,7 +65,7 @@ The `start` field determines where the handler begins processing frames:
 
 The `return_options` field controls how return values are handled:
 
-- `postfix`: String appended to handler's name for output topic (default: ".out")
+- `suffix`: String appended to handler's name for output topic (default: ".out")
 - `ttl`: Time-to-live for output frames
   - `"forever"`: Never expire
   - `"ephemeral"`: Remove after reading
@@ -76,7 +76,7 @@ The `return_options` field controls how return values are handled:
 
 Handlers can produce output in two ways:
 
-1. **Return Values**: Any non-null return value is automatically appended to the handler's output topic (`<handler-name>.out` by default unless modified by return_options.postfix)
+1. **Return Values**: Any non-null return value is automatically appended to the handler's output topic (`<handler-name>.out` by default unless modified by return_options.suffix)
 
 ```nushell
 { |frame|
