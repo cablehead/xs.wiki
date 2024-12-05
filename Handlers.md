@@ -1,95 +1,155 @@
-Handlers in `xs` have a chance to process all frames that are appended to the
-store.
+# cross.stream Handlers
 
-## Registering a Handler
+Handlers in cross.stream (`xs`) allow you to process incoming frames as they are appended to the store. Each handler is defined by a Nushell closure that executes against incoming frames.
 
-To create a handler, append a frame with the topic `<handler>.register` that has
-a Nushell closure as the content of the frame.
+## Handler Basics
 
-The default type of handler is stateless. The closure is called with each frame
-appended to the stream as its input.
-
-TODO: I think the closure should take the frame as an argument, not rely on
-`$in`.
+A handler is a Nushell closure that takes a frame as input and optionally returns a value or performs actions:
 
 ```nushell
-{||
-    let $frame = $in
-    $"Got frame: ($frame)"
-} | .append --topic my-topic.register
-```
-
-Handlers have full access to every event in the stream, so filtering within the
-handler is key to ensuring that it only responds to the events you care about. A
-typical approach is to check the event's topic or content and decide whether or
-not to process it. For example, in a Discord bot, the handler might look for
-specific message events and discard others, as shown in this example:
-
-```nushell
-let frame = $in
-if $frame.topic != "discord.ws.recv" { return }
-let message = $frame | .cas $in.hash | from json
-if $message.op != 0 { return }
-if $message.t != "MESSAGE_CREATE" { return }
-```
-
-### Metadata Options for Handler Configuration
-
-When registering a handler, you can include metadata to define its behavior more
-precisely. Here are the metadata options available:
-
-| Field           | Type                        | Description                                                                                                           |
-| --------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `stateful`      | `Option<bool>`              | If `true`, the handler maintains state that is updated with each frame it processes. Default is `false`.              |
-| `initial_state` | `Option<serde_json::Value>` | Provides the initial state for stateful handlers. Should be a JSON structure representing the starting state.         |
-| `pulse`         | `Option<u64>`               | Defines an interval (in milliseconds) for heartbeat signals in stateful handlers. Used to maintain active processing. |
-| `start`         | `Option<StartDefinition>`   | Specifies a starting point for the handler in the stream. Options: `{ head: String }` to start from a specific frame. |
-
-Example of configuring metadata for a stateful handler with initial state and a
-custom heartbeat interval:
-
-```nushell
-% {|state| ... TBD} | .append --topic counter.register --meta {
-  stateful: true
-  initial_state: { "counter": 0 },
-  pulse: 5000
+{ |frame|
+    if $frame.topic == "ping" {
+        "pong"  # Will be appended to handler.out
+    }
 }
 ```
 
-### Return values for Stateless Handlers
+The handler closure receives each new frame and can:
+- Process the frame's content
+- Return a value (which gets automatically appended to `<handler-name>.out`)
+- Explicitly append new frames using the `.append` command
+- Filter which frames to process using conditionals
 
-Empty return values are ignored.
+## Registering Handlers
 
-For non-empty return values, an `ephemeral` frame is appended to the stream with
-the topic `<handler>` (without the `.register` suffix). The return value is
-stored as the content of the frame, and the metadata of this frame is
-structured:
+To register a handler, append a frame with the topic `<handler-name>.register`. The frame should contain:
+- The handler closure as text (stored in the CAS)
+- Optional metadata to configure the handler's behavior
 
-- **`handler_id`**: The scru128 of the handler that generated the return value.
-- **`frame_id`**: The scru128 of the frame that triggered the handler.
-
-TBD: why is this frame ephemeral? Should that be configurable? Is _always_
-generating this frame a good idea?
-
-## Creating a Stateful Handler
-
-A stateful handler can maintain state that evolves as it processes frames. To
-create a stateful handler, you include an initial state in the metadata when
-registering the handler:
+Example registration:
 
 ```nushell
-% {|state| ... TBD} | .append --topic counter.register --meta {
-  stateful: true,
-  initial_state: { "counter": 0 }
+{ |frame|
+    if $frame.topic == "ping" {
+        "pong"
+    }
+} | .append --topic echo.register --meta {
+    start: "root",  # Process all frames from beginning
+    return_options: {
+        postfix: ".response",  # Append responses to echo.response instead of echo.out
+        ttl: "head:1"  # Only keep most recent response
+    }
 }
 ```
 
-This handler keeps track of a `counter` that increments with each frame, and the
-state is persisted within the store.
+### Handler Configuration Options
 
-**Return Value Handling**: TBD...
+When registering a handler, you can include metadata to configure its behavior:
 
-## Replacing a Handler
+| Field            | Description                                                           |
+|-----------------|-----------------------------------------------------------------------|
+| `start`         | Where to begin processing in the stream (see below)                    |
+| `pulse`         | Interval in milliseconds to send synthetic xs.pulse events              |
+| `return_options`| Controls how return values are published                               |
 
-Handlers can be replaced by registering a new handler for the same topic. When a
-new handler is registered, the old handler is automatically unregistered.
+#### Start Options
+
+The `start` field determines where the handler begins processing frames:
+
+- `"tail"`: Only process new frames after registration (default)
+- `"root"`: Process all frames from the beginning
+- `{"cursor": "topic"}`: Start from the frame referenced by frame_id in the topic's metadata
+- `{"after": "topic"}`: Begin after the most recent frame of the specified topic
+
+#### Return Options
+
+The `return_options` field controls how return values are handled:
+
+- `postfix`: String appended to handler's name for output topic (default: ".out")
+- `ttl`: Time-to-live for output frames
+  - `"forever"`: Never expire
+  - `"ephemeral"`: Remove after reading
+  - `"time:<milliseconds>"`: Expire after duration
+  - `"head:<n>"`: Keep only N most recent frames
+
+## Handler Output
+
+Handlers can produce output in two ways:
+
+1. **Return Values**: Any non-null return value is automatically appended to the handler's output topic (`<handler-name>.out` by default unless modified by return_options.postfix)
+
+```nushell
+{ |frame|
+    if $frame.topic == "ping" {
+        "pong"  # Automatically appended to handler.out
+    }
+}
+```
+
+2. **Explicit Appends**: Use the `.append` command to create frames on any topic
+
+```nushell
+{ |frame|
+    if $frame.topic == "ping" {
+        "pong" | .append response.topic --meta {"type": "response"}
+        "logged" | .append audit.topic
+    }
+}
+```
+
+All output frames automatically include:
+- `handler_id`: ID of the handler that created the frame
+- `frame_id`: ID of the frame that triggered the handler
+
+## Handler Lifecycle
+
+### Unregistering
+
+A handler can be unregistered by:
+- Appending `<handler-name>.unregister`
+- Registering a new handler with the same name
+- Runtime errors in the handler closure
+
+When unregistered, the handler appends a confirmation frame `<handler-name>.unregistered`. If unregistered due to an error, the frame includes an `error` field in its metadata.
+
+### Error Handling
+
+If a handler encounters an error during execution:
+1. The handler is automatically unregistered
+2. A frame is appended to `<handler-name>.unregistered` with:
+   - The error message in metadata
+   - Reference to the triggering frame
+
+## Stateful Handlers
+
+A handler becomes stateful by accepting a second `state` parameter. The state persists across frames and can be updated by the handler.
+
+Example stateful handler:
+
+```nushell
+{ |frame, state|
+    mut state = $state  # Create mutable state variable
+    
+    if $frame.topic == "count.me" {
+        $state.count += 1
+        $state | .append counter.state  # Save updated state
+    }
+}
+```
+
+### Configuring Stateful Handlers
+
+When registering a stateful handler, you can provide additional configuration:
+
+```nushell
+{ |frame, state| ... } | .append counter.register --meta {
+    initial_state: { count: 0 },  # Optional initial state value
+    start: { cursor: "counter.state" },  # Resume from frame that triggered last state update
+}
+```
+
+The state is:
+- Initialized from `initial_state` metadata if provided
+- Persisted when handler appends to `<handler-name>.state`
+- Automatically restored when handler restarts
+- Referenced in output frame metadata via `state_id`
