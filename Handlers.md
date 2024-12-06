@@ -1,6 +1,6 @@
 # cross.stream Handlers
 
-Handlers in cross.stream (`xs`) allow you to process incoming frames as they are appended to the store. Each handler is defined by a Nushell closure that executes against incoming frames.
+Cross.stream (xs) handlers use Nushell closures to process and act on incoming frames as they are appended to the store.
 
 ## Handler Basics
 
