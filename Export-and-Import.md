@@ -14,7 +14,7 @@ endpoints:
 `xs.nu` has two commands to make use of these endpoints:
 
 - `.dump <path>` exports the store at `$env.XS_ADDR` to `<path>`
-- `.load <path>` imports the dump at `$env.XS_ADDR` to `<path>`
+- `.load <path>` imports the dump at `<path>` to `$env.XS_ADDR`
 
 Example:
 
