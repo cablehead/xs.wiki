@@ -1,3 +1,6 @@
+Note: 0.1.0 was the first version you can import into, but you can use the
+0.1.0 client to dump a 0.0.9 store.
+
 To facilitate export and import data between stores the supervisor exposes two
 endpoints:
 
