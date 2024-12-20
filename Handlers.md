@@ -52,6 +52,7 @@ When registering a handler, you can include metadata to configure its behavior:
 | `pulse`         | Interval in milliseconds to send synthetic xs.pulse events            |
 | `return_options`| Controls how return values are published                              |
 | `modules`       | Map of module name to frame ID for loading Nushell modules            |
+| `with_env`      | Map of environment variable name to frame ID for setting Nushell env vars |
 
 #### Start Options
 
@@ -92,6 +93,26 @@ r#'
 ```
 
 Module exports are available within the handler's closure using the specified module name as prefix.
+
+#### Setting Environment Variables
+
+The `with_env` option allows handlers to access frame content through Nushell environment variables. Each frame's content is loaded into the specified environment variable. Example:
+
+```nushell
+# First create a frame with content
+"secret-key-123" | .append secrets.api-key
+
+# Then register a handler that uses it
+r#"
+{|frame|
+    $env.API_KEY  # Will contain "secret-key-123"
+}
+"# | .append processor.register --meta {
+    with_env: {
+        "API_KEY": (.head "secrets.api-key").id
+    }
+}
+```
 
 ## Handler Output
 
