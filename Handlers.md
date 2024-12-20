@@ -46,12 +46,12 @@ Example registration:
 
 When registering a handler, you can include metadata to configure its behavior:
 
-| Field            | Description                                                           |
+| Field           | Description                                                           |
 |-----------------|-----------------------------------------------------------------------|
-| `start`         | Where to begin processing in the stream (see below)                    |
-| `pulse`         | Interval in milliseconds to send synthetic xs.pulse events              |
-| `return_options`| Controls how return values are published                               |
-| `use_modules`   | Map of module name to frame ID for loading Nushell modules             |
+| `start`         | Where to begin processing in the stream (see below)                   |
+| `pulse`         | Interval in milliseconds to send synthetic xs.pulse events            |
+| `return_options`| Controls how return values are published                              |
+| `modules`       | Map of module name to frame ID for loading Nushell modules            |
 
 #### Start Options
 
@@ -75,7 +75,7 @@ The `return_options` field controls how return values are handled:
 
 #### Using Modules
 
-The `use_modules` option allows handlers to use Nushell modules stored as frames. Each module must be stored as a frame containing valid Nushell module code. Example:
+The `modules` option allows handlers to use Nushell modules stored as frames. Each module must be stored as a frame containing valid Nushell module code. Example:
 
 ```nushell
 # First create a module
@@ -88,7 +88,7 @@ r#'
     {|frame|
         my-math double 8
     }
-'# | .append processor.register --meta {use_modules: {"my-math": (.head "my-math.nu").id}}
+'# | .append processor.register --meta {modules: {"my-math": (.head "my-math.nu").id}}
 ```
 
 Module exports are available within the handler's closure using the specified module name as prefix.
