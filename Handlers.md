@@ -7,10 +7,12 @@ Cross.stream (xs) handlers use Nushell closures to process and act on incoming f
 A handler is a Nushell closure that takes a frame as input and optionally returns a value or performs actions:
 
 ```nushell
-{ |frame|
+{
+  process: { |frame|
     if $frame.topic == "ping" {
-        "pong"  # Will be appended to handler.out
+      "pong"  # Will be appended to handler.out
     }
+  }
 }
 ```
 
@@ -22,46 +24,48 @@ The handler closure receives each new frame and can:
 
 ## Registering Handlers
 
-To register a handler, append a frame with the topic `<handler-name>.register`. The frame should contain:
-- The handler closure as text (stored in the CAS)
-- Optional metadata to configure the handler's behavior
-
-Example registration:
+To register a handler, append a registration script with the topic `<handler-name>.register`. The script must return a record that configures the handler's behavior:
 
 ```nushell
-{ |frame|
+{
+  # Required: Handler closure
+  process: { |frame|
     if $frame.topic == "ping" {
-        "pong"
+      "pong"  # Will be appended to handler.out
     }
-} | .append --topic echo.register --meta {
-    start: "root",  # Process all frames from beginning
-    return_options: {
-        suffix: ".response",  # Append responses to echo.response instead of echo.out
-        ttl: "head:1"  # Only keep most recent response
-    }
-}
+  },
+
+  # Optional: Where to resume processing from
+  # "tail" (default), "head", or scru128 ID
+  resume_from: "tail",
+
+  # Optional: Module definitions
+  modules: {
+    "my-math": "def double [x] { $x * 2 }"
+  },
+
+  # Optional: Heartbeat interval in ms
+  pulse: 1000,
+
+  # Optional: Control output frame behavior
+  return_options: {
+    suffix: ".response",   # Output topic suffix
+    ttl: "head:1"         # Keep only most recent frame
+  }
+} | .append echo.register
 ```
 
-### Handler Configuration Options
+The registration script is stored in CAS and evaluated to obtain the handler's configuration.
 
-When registering a handler, you can include metadata to configure its behavior:
+### Configuration Record Fields
 
 | Field           | Description                                                           |
 |-----------------|-----------------------------------------------------------------------|
-| `start`         | Where to begin processing in the stream (see below)                   |
-| `pulse`         | Interval in milliseconds to send synthetic xs.pulse events            |
-| `return_options`| Controls how return values are published                              |
-| `modules`       | Map of module name to frame ID for loading Nushell modules            |
-| `with_env`      | Map of environment variable name to frame ID for setting Nushell env vars |
-
-#### Start Options
-
-The `start` field determines where the handler begins processing frames:
-
-- `"tail"`: Only process new frames after registration (default)
-- `"root"`: Process all frames from the beginning
-- `{"cursor": "topic"}`: Start from the frame referenced by frame_id in the topic's metadata
-- `{"after": "topic"}`: Begin after the most recent frame of the specified topic
+| `process`       | Required handler closure that processes each frame                         |
+| `resume_from`   | "tail" (default), "head", or scru128 ID to control where processing starts |
+| `pulse`         | Interval in milliseconds to send synthetic xs.pulse events                 |
+| `return_options`| Controls output frames: see Return Options  |
+| `modules`       | Map of module name to the string content of the module                 |
 
 #### Return Options
 
@@ -74,44 +78,33 @@ The `return_options` field controls how return values are handled:
   - `"time:<milliseconds>"`: Expire after duration
   - `"head:<n>"`: Keep only N most recent frames
 
-#### Using Modules
+#### Modules
 
-The `modules` option allows handlers to use Nushell modules stored as frames. Each module must be stored as a frame containing valid Nushell module code. Example:
+The `modules` option allows handlers to use custom Nushell modules:
 
 ```nushell
-# First create a module
-r#'
-    export def double [x] { $x * 2 }
-'# | .append my-math.nu
-
-# Then register a handler that uses it
-r#'
-    {|frame|
-        my-math double 8
-    }
-'# | .append processor.register --meta {modules: {"my-math": (.head "my-math.nu").id}}
+{
+  process: { |frame|
+    my-math double 8  # Use module command
+  },
+  modules: {
+    "my-math": "export def double [x] { $x * 2 }"
+  }
+} | .append processor.register
 ```
 
-Module exports are available within the handler's closure using the specified module name as prefix.
+## State and Environment
 
-#### Setting Environment Variables
-
-The `with_env` option allows handlers to access frame content through Nushell environment variables. Each frame's content is loaded into the specified environment variable. Example:
+Handlers can maintain state using environment variables which persist between calls:
 
 ```nushell
-# First create a frame with content
-"secret-key-123" | .append secrets.api-key
-
-# Then register a handler that uses it
-r#"
-{|frame|
-    $env.API_KEY  # Will contain "secret-key-123"
-}
-"# | .append processor.register --meta {
-    with_env: {
-        "API_KEY": (.head "secrets.api-key").id
-    }
-}
+{
+  process: { |frame|
+    # Initialize or increment counter
+    let env.count = ($env | get -i count | default 0) + 1
+    $"Processed ($env.count) frames"
+  }
+} | .append counter.register
 ```
 
 ## Handler Output
@@ -184,37 +177,3 @@ If a handler encounters an error during execution:
 2. A frame is appended to `<handler-name>.unregistered` with:
    - The error message in metadata
    - Reference to the triggering frame
-
-## Stateful Handlers
-
-A handler becomes stateful by accepting a second `state` parameter. The state persists across frames and can be updated by the handler.
-
-Example stateful handler:
-
-```nushell
-{ |frame, state|
-    mut state = $state  # Create mutable state variable
-    
-    if $frame.topic == "count.me" {
-        $state.count += 1
-        $state | .append counter.state  # Save updated state
-    }
-}
-```
-
-### Configuring Stateful Handlers
-
-When registering a stateful handler, you can provide additional configuration:
-
-```nushell
-{ |frame, state| ... } | .append counter.register --meta {
-    initial_state: { count: 0 },  # Optional initial state value
-    start: { cursor: "counter.state" },  # Resume from frame that triggered last state update
-}
-```
-
-The state is:
-- Initialized from `initial_state` metadata if provided
-- Persisted when handler appends to `<handler-name>.state`
-- Automatically restored when handler restarts
-- Referenced in output frame metadata via `state_id`
