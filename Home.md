@@ -1,3 +1,8 @@
+
+## this wiki will be removed once all the content is moved over
+
+301 --> https://cablehead.github.io/xs/
+
 `xs` is an event stream store for personal, local-first use. Think of it like
 [`sqlite`](https://sqlite.org/cli.html), but specializing in the
 [event sourcing](https://martinfowler.com/eaaDev/EventSourcing.html) use case.
