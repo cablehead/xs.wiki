@@ -8,10 +8,8 @@ making the process feel alive. `xs` encourages experimentation, allowing you to
 make messes and explore freely—then gives you tools to organize and make
 sense of it all.
 
-- [[Handlers]]
 - [[Serving HTTP]]
 
 ## Running
 
 - [[Container image]]
-- [[Export and Import]]
